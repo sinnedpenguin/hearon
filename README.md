@@ -4,6 +4,22 @@ A free, lightweight Windows VST3 plugin that streams live audio from your DAW st
 
 Your mix stays untouched. HearOn only sends a copy of the audio when a device is connected and streaming is turned on.
 
+## Screenshots
+<table>
+  <tr>
+    <th align="center">VST3 Plugin</th>
+    <th align="center">Device Monitor</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <img src="https://github.com/user-attachments/assets/bd4e165b-4828-4aee-b247-fea93294e196" width="370" alt="PocketMonitr VST3 Plugin" />
+    </td>
+    <td align="center" valign="top">
+      <img src="https://github.com/user-attachments/assets/afb78339-0562-4890-a4b7-b2a1ccdc91df" width="320" alt="PocketMonitr Device Monitor" />
+    </td>
+  </tr>
+</table>
+
 ## Who Is This For?
 For anyone making music on a Windows DAW, whether you're mixing, recording, or doing covers, who wants to hear how it really sounds on a phone or tablet in real time without exporting and sending files over and over again.
 
