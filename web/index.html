@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f12">
+<title>HearOn</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d0f12'/%3E%3Cpath d='M10 34h8l5-14 8 24 6-18 5 8h12' fill='none' stroke='%238b7bff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d0f12'/%3E%3Cpath d='M10 34h8l5-14 8 24 6-18 5 8h12' fill='none' stroke='%238b7bff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root { --bg:#0d0f12; --card:#161a20; --line:#262b34; --fg:#f2f2f0; --dim:#8b919c;
+          --ok:#3ddc84; --wait:#ffb020; --bad:#ff6b81; --accent:#8b7bff; --accent-ink:#0e0a26; }
+  * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+  html { background:var(--bg); -webkit-text-size-adjust:100%; height:100%; }
+  body {
+    width:100%; max-width:520px; margin:0 auto;
+    min-height:100vh; min-height:100dvh;
+    display:flex; flex-direction:column; gap:clamp(8px, 1.8dvh, 12px);
+    color:var(--fg); overflow-x:hidden;
+    padding-top:max(10px, env(safe-area-inset-top));
+    padding-right:max(14px, env(safe-area-inset-right));
+    padding-bottom:max(14px, env(safe-area-inset-bottom));
+    padding-left:max(14px, env(safe-area-inset-left));
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    user-select:none; -webkit-user-select:none;
+  }
+  header {
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;
+    gap:6px 10px; flex-shrink:0;
+  }
+  h1 { font-size:clamp(1.15rem, 4.8vw, 1.35rem); font-weight:800; letter-spacing:-0.01em; color:var(--fg); }
+  .brand-accent { color:var(--accent); }
+  .pill {
+    display:inline-flex; align-items:center; gap:.45rem; flex-shrink:0;
+    padding:.32rem .7rem; border:1px solid var(--line); border-radius:999px;
+    background:var(--card); font-size:clamp(.66rem, 2.7vw, .74rem);
+    font-weight:700; letter-spacing:.07em; white-space:nowrap;
+  }
+  .dot { width:.6rem; height:.6rem; border-radius:50%; background:var(--wait); flex-shrink:0; }
+  body[data-conn=connected] .dot { background:var(--ok); }
+  body[data-conn=disconnected] .dot { background:var(--bad); }
+  body[data-conn=connected][data-play=playing] .dot { animation:pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:.4; } }
+  @media (prefers-reduced-motion: reduce) { .dot { animation:none !important; } }
+
+  .card {
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:clamp(10px, 2.2dvh, 16px) clamp(12px, 3.6vw, 16px);
+    flex-shrink:0;
+  }
+  .label {
+    font-size:clamp(.66rem, 2.6vw, .72rem); font-weight:700; letter-spacing:.08em;
+    color:var(--dim); text-transform:uppercase; margin-bottom:clamp(.32rem, 0.9dvh, .5rem);
+  }
+  #play { font-weight:800; font-size:clamp(1.3rem, 7.2vw, 2.1rem); line-height:1.15; min-height:2.3em; display:flex; align-items:center; overflow-wrap:anywhere; }
+  #play.ok { color:var(--ok); } #play.wait { color:var(--wait); } #play.bad { color:var(--bad); } #play.dim { color:var(--dim); }
+  #playHint { margin-top:.25rem; min-height:1.3em; font-size:clamp(.78rem, 3.1vw, .88rem); color:var(--dim); line-height:1.3; overflow-wrap:break-word; }
+
+  #err {
+    display:none; border:1px solid var(--bad); background:#2a141a; color:#ffd9df;
+    border-radius:12px; padding:10px 12px;
+    font-size:clamp(.8rem, 3.2vw, .88rem); line-height:1.35; overflow-wrap:break-word;
+    flex-shrink:0;
+  }
+  #err.show { display:block; }
+  #err.info { border-color:var(--wait); background:#2a2214; color:#ffe9c2; }
+
+  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  .row .label { margin-bottom:0; }
+  #volVal { font-weight:700; font-variant-numeric:tabular-nums; font-size:clamp(.88rem, 3.4vw, .98rem); color:var(--accent); }
+
+  input[type=range] {
+    width:100%; height:36px; margin-top:2px; background:transparent;
+    accent-color:var(--accent); cursor:pointer; touch-action:pan-y;
+    -webkit-appearance:none; appearance:none;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height:6px; border-radius:999px; background:#262b34;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none; appearance:none;
+    width:22px; height:22px; margin-top:-8px; border-radius:50%;
+    background:var(--accent); border:2px solid var(--accent-ink);
+  }
+  input[type=range]::-moz-range-track {
+    height:6px; border-radius:999px; background:#262b34;
+  }
+  input[type=range]::-moz-range-thumb {
+    width:22px; height:22px; border-radius:50%;
+    background:var(--accent); border:2px solid var(--accent-ink);
+  }
+
+  .seg { display:grid; gap:6px; }
+  #qSeg { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+  #mSeg { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .seg button {
+    min-width:0; min-height:clamp(38px, 5.6dvh, 44px); padding:6px 4px; border-radius:10px;
+    border:1px solid var(--line); background:#0f1217; color:var(--fg);
+    font:inherit; font-weight:600; font-size:clamp(.78rem, 3.2vw, .9rem);
+    cursor:pointer; touch-action:manipulation; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .seg button[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:700; }
+  #applied { margin-top:clamp(.4rem, 1.1dvh, .65rem); font-size:clamp(.72rem, 2.9vw, .8rem); color:var(--dim); line-height:1.35; overflow-wrap:break-word; }
+
+  .btns {
+    display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;
+    margin-top:auto; flex-shrink:0;
+  }
+  .btns button {
+    min-width:0; min-height:clamp(42px, 6.2dvh, 48px); padding:8px 10px; border-radius:12px;
+    border:1px solid var(--accent); background:var(--card); color:var(--accent);
+    font:inherit; font-weight:700; font-size:clamp(.88rem, 3.5vw, .96rem);
+    cursor:pointer; touch-action:manipulation;
+  }
+  .btns button:disabled { opacity:.35; cursor:not-allowed; }
+  #btnRe { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+
+  @media (max-width: 340px) {
+    #qSeg { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    body { gap:6px; padding-top:max(8px, env(safe-area-inset-top)); padding-bottom:max(10px, env(safe-area-inset-bottom)); }
+    .card { padding:8px 12px; }
+    #play { font-size:1.4rem; min-height:0; }
+  }
+  @media (min-width: 600px) {
+    body { justify-content:center; padding-top:24px; padding-bottom:24px; }
+    .btns { margin-top:4px; }
+  }
+  .footer {
+    text-align:center; font-size:clamp(.66rem, 2.5vw, .72rem);
+    color:var(--dim); line-height:1.4; flex-shrink:0; padding-top:2px;
+  }
+  .footer a { color:var(--accent); text-decoration:none; font-weight:600; }
+  .footer a:hover, .footer a:focus-visible { text-decoration:underline; }
+</style>
+</head>
+<body data-conn="connecting" data-play="stopped">
+
+<header>
+  <h1><span class="brand-accent">HearOn</span></h1>
+  <div class="pill"><span class="dot"></span><span id="connText">CONNECTING</span></div>
+</header>
+
+<div id="err" role="alert"></div>
+
+<section class="card">
+  <div class="label">Playback</div>
+  <div id="play" class="wait">&nbsp;</div>
+  <div id="playHint">&nbsp;</div>
+</section>
+
+<section class="card">
+  <div class="row"><div class="label">Volume (this device only)</div><div id="volVal">80%</div></div>
+  <input id="vol" type="range" min="0" max="100" step="1" value="80" aria-label="Device volume">
+</section>
+
+<section class="card">
+  <div class="label">Streaming quality</div>
+  <div class="seg" id="qSeg">
+    <button data-v="auto">Auto</button><button data-v="high">High</button>
+    <button data-v="medium">Medium</button><button data-v="low">Low</button>
+  </div>
+  <div class="label" style="margin-top:clamp(8px, 1.5dvh, 14px)">Channels</div>
+  <div class="seg" id="mSeg">
+    <button data-v="stereo">Stereo</button><button data-v="mono">Mono</button>
+  </div>
+  <div id="applied">Waiting for the plugin&hellip;</div>
+</section>
+
+<div class="btns">
+  <button id="btnRe">Reconnect</button>
+  <button id="btnDis">Disconnect</button>
+</div>
+
+<footer class="footer">
+  &copy; @HO_YEAR@ <a href="https://github.com/sinnedpenguin" target="_blank" rel="noopener noreferrer">sinnedpenguin</a>
+  &middot; v@HO_VERSION@
+</footer>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('ho_' + k); return v === null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('ho_' + k, v); } catch (e) {} }
+  };
+  const QN = { high: 'High', medium: 'Medium', low: 'Low' };
+  const LEVELS = ['high', 'medium', 'low'];
+
+  // One id per device. The server uses it to drop any stale socket of this device on reconnect.
+  let cid = store.get('cid', '');
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(cid)) {
+    cid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    store.set('cid', cid);
+  }
+
+  // ---- state -----------------------------------------------------------------------------
+  let ctx = null, gain = null, ws = null, gen = 0, retryTimer = null, retries = 0;
+  let conn = 'connecting', manual = false, kicked = false;
+  let host = { bufferMs: 120, maxQuality: 'high', streaming: true };
+  let applied = null;
+  let pref = store.get('quality', 'high');
+  let mode = store.get('mode', 'stereo');
+  let vol = Math.min(100, Math.max(0, parseInt(store.get('vol', '80'), 10) || 0));
+  let autoLevel = 0, lastAutoChange = 0, recentUnder = [], extraLead = 0;
+  let nextTime = 0, primed = false, lastPacketCtx = 0, lastPacketAt = 0, lastSignalAt = 0;
+  let serverMs = 0, rtt = null, bufEma = null, under = 0, pingId = 0;
+  const sources = new Set();
+
+  // 8-bit mu-law -> float lookup
+  const ULAW = new Float32Array(256);
+  for (let i = 0; i < 256; i++) {
+    const u = ~i & 0xFF, sign = u & 0x80, exp = (u >> 4) & 7, mant = u & 0x0F;
+    let t = ((mant << 3) + 0x84) << exp; t -= 0x84;
+    ULAW[i] = (sign ? -t : t) / 32768;
+  }
+
+  // ---- UI helpers ------------------------------------------------------------------------
+  function setConn(s) {
+    conn = s;
+    document.body.dataset.conn = s;
+    $('connText').textContent = { connected: 'CONNECTED', connecting: 'CONNECTING', reconnecting: 'RECONNECTING', disconnected: 'DISCONNECTED' }[s];
+    $('btnDis').disabled = (s === 'disconnected');
+  }
+  function showMsg(text, info) { const e = $('err'); e.textContent = text; e.className = 'show' + (info ? ' info' : ''); }
+  function clearMsg() { $('err').className = ''; }
+
+  function pressed(seg, v) { seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
+  function renderControls() { pressed($('qSeg'), pref); pressed($('mSeg'), mode); $('vol').value = vol; $('volVal').textContent = vol + '%'; }
+
+  function renderApplied() {
+    if (!applied) { $('applied').textContent = 'Waiting for the plugin\u2026'; return; }
+    const khz = applied.rate / 1000;
+    let t = 'Streaming now: ' + QN[applied.quality] + ' \u00b7 ' + (applied.mode === 'mono' ? 'Mono' : 'Stereo') + ' \u00b7 ' +
+            (khz % 1 ? khz.toFixed(2) : khz) + ' kHz \u00b7 ~' + Math.round(applied.kbps) + ' kbps';
+    const want = pref === 'auto' ? LEVELS[autoLevel] : pref;
+    if (LEVELS.indexOf(want) < LEVELS.indexOf(applied.quality))
+      t += '\nLimited by the plugin: max quality is set to ' + QN[applied.maxQuality] + '.';
+    if (pref === 'auto') {
+      if (extraLead > 0) t += '\nAuto mode added extra buffering for Wi-Fi stability.';
+      else if (autoLevel > 0) t += '\nAuto mode lowered quality for Wi-Fi stability.';
+      else t += '\nAuto mode adjusts quality if the Wi-Fi struggles.';
+    }
+    $('applied').style.whiteSpace = 'pre-line';
+    $('applied').textContent = t;
+  }
+
+  // ---- audio -----------------------------------------------------------------------------
+  function unlock() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { showMsg('This browser cannot play streamed audio. Please try another modern browser.'); return; }
+      ctx = new AC({ latencyHint: 'interactive' });
+      gain = ctx.createGain();
+      gain.connect(ctx.destination);
+      applyVol();
+    }
+    if (ctx.state !== 'running') ctx.resume();
+  }
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, { passive: true }));
+
+  function applyVol() {
+    $('volVal').textContent = vol + '%';
+    if (gain) gain.gain.setTargetAtTime(Math.pow(vol / 100, 2), ctx.currentTime, 0.015);   // local gain only
+  }
+
+  function stopAllSources() {
+    for (const s of sources) { try { s.onended = null; s.stop(); } catch (e) {} }
+    sources.clear();
+    nextTime = 0; primed = false; bufEma = null;
+  }
+
+  function play(ab) {
+    if (ab.byteLength < 9) return;
+    const dv = new DataView(ab);
+    const fmt = dv.getUint8(0), ch = dv.getUint8(1) === 1 ? 1 : 2, sr = dv.getUint16(2, true) * 5;
+    serverMs = dv.getUint16(4, true) / 10;
+    lastPacketAt = performance.now();
+    if (!ctx || ctx.state !== 'running' || !gain) return;
+
+    const bytes = ab.byteLength - 8;
+    const frames = fmt === 1 ? Math.floor(bytes / ch) : Math.floor(bytes / (2 * ch));
+    if (frames < 1 || sr < 3000) return;
+
+    const now = ctx.currentTime;
+    if (primed && now - lastPacketCtx > 1) primed = false;     // long gap (paused): restart, not an underrun
+    lastPacketCtx = now;
+    const lead = Math.max(0.03, host.bufferMs / 1000 + extraLead);
+    if (!primed) { nextTime = now + lead; primed = true; }
+    else if (nextTime < now + 0.002) { under++; recentUnder.push(performance.now()); nextTime = now + lead; }
+    else if (nextTime - now > lead + 0.5) return;               // too far ahead: drop to stay live
+
+    const buf = ctx.createBuffer(2, frames, sr);                // browser resamples to the device rate
+    const L = buf.getChannelData(0), R = buf.getChannelData(1);
+    let pk = 0;
+    if (fmt === 1) {
+      const u = new Uint8Array(ab, 8, frames * ch);
+      for (let i = 0; i < frames; i++) {
+        const l = ULAW[u[i * ch]], r = ch === 2 ? ULAW[u[i * ch + 1]] : l;
+        L[i] = l; R[i] = r; const a = Math.abs(l); if (a > pk) pk = a;
+      }
+    } else {
+      const p = new Int16Array(ab, 8, frames * ch);
+      for (let i = 0; i < frames; i++) {
+        const l = p[i * ch] / 32768, r = ch === 2 ? p[i * ch + 1] / 32768 : l;
+        L[i] = l; R[i] = r; const a = Math.abs(l); if (a > pk) pk = a;
+      }
+    }
+    if (pk > 0.0005) lastSignalAt = performance.now();
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(gain);
+    src.onended = () => sources.delete(src);
+    sources.add(src);
+    src.start(nextTime);
+    nextTime += buf.duration;
+  }
+
+  // ---- connection ------------------------------------------------------------------------
+  function sendJSON(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+  function sendCfg() { sendJSON({ t: 'cfg', quality: pref === 'auto' ? LEVELS[autoLevel] : pref, mode }); }
+
+  function teardownSocket() {            // detach handlers first so an old socket can never feed audio again
+    if (!ws) return;
+    const w = ws; ws = null;
+    w.onopen = w.onmessage = w.onclose = w.onerror = null;
+    try { w.close(); } catch (e) {}
+  }
+
+  function connect() {
+    clearTimeout(retryTimer);
+    teardownSocket();
+    stopAllSources();
+    if (!('WebSocket' in window)) { showMsg('This browser does not support WebSockets.'); return; }
+    const my = ++gen;
+    setConn(retries ? 'reconnecting' : 'connecting');
+    let sock;
+    try { sock = new WebSocket('ws://' + location.host + '/ws?cid=' + cid); }
+    catch (e) { showMsg('Could not open a connection: ' + e.message); scheduleRetry(); return; }
+    ws = sock; sock.binaryType = 'arraybuffer';
+
+    sock.onopen = () => {
+      if (my !== gen) return;
+      retries = 0; extraLead = 0; rtt = null;
+      setConn('connected'); clearMsg(); sendCfg(); ping();
+    };
+    sock.onmessage = (e) => {
+      if (my !== gen) return;
+      if (typeof e.data === 'string') return onText(e.data);
+      play(e.data);
+    };
+    sock.onclose = () => {
+      if (my !== gen) return;
+      ws = null; stopAllSources();
+      if (manual || kicked) { setConn('disconnected'); return; }
+      scheduleRetry();
+    };
+    sock.onerror = () => {};              // onclose follows
+  }
+
+  function scheduleRetry() {
+    retries++;
+    setConn('reconnecting');
+    const delay = Math.min(5000, Math.round(800 * Math.pow(1.5, retries - 1)));
+    showMsg(retries >= 4
+      ? 'Cannot reach HearOn. Check that your DAW is open with the plugin loaded and that this device is on the same Wi-Fi as the computer. Still trying\u2026'
+      : 'Connection lost. Reconnecting\u2026');
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(connect, delay);
+  }
+
+  function onText(s) {
+    let m; try { m = JSON.parse(s); } catch (e) { return; }
+    switch (m.type) {
+      case 'config':
+        host = { bufferMs: m.bufferMs, maxQuality: m.maxQuality, streaming: m.streaming };
+        renderApplied(); break;           // a stopped stream is shown by the Playback card (STOPPED)
+      case 'applied': applied = m; renderApplied(); break;
+      case 'state':
+        host.streaming = m.streaming;
+        if (!m.streaming) stopAllSources();
+        break;
+      case 'pong': { const r = performance.now() - m.c; rtt = rtt === null ? r : rtt * 0.7 + r * 0.3; break; }
+      case 'kicked':
+        kicked = true;
+        showMsg('The plugin disconnected this device. Press Reconnect to continue.');
+        break;
+    }
+  }
+
+  function ping() { sendJSON({ t: 'ping', id: ++pingId, c: performance.now() }); }
+
+  // ---- latency, playback status ------------------------------------------------------------
+  function metrics() {
+    const bufNow = (ctx && primed) ? Math.max(0, (nextTime - ctx.currentTime) * 1000) : 0;
+    if (primed) bufEma = bufEma === null ? bufNow : bufEma * 0.85 + bufNow * 0.15;
+    const buf = bufEma || 0;
+    const dev = ctx ? ((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000 : 0;
+    const net = rtt === null ? 0 : rtt / 2;
+    return { buf, dev, net, srv: serverMs, total: buf + dev + net + serverMs };
+  }
+
+  // Playback state aligned with the connection pill and the plugin window.
+  //   CONNECTING… / RECONNECTING… / DISCONNECTED   not connected yet
+  //   TAP TO ENABLE SOUND  the browser is still blocking audio until the first tap
+  //   STOPPED              streaming was stopped in the plugin window
+  //   NO DATA              connected, but audio packets stopped arriving
+  //   NO AUDIO             connected, packets arriving, but only silence (DAW stopped / silent)
+  //   PLAYING              sound is arriving and being played
+  function playInfo() {
+    if (conn === 'connecting')   return { k: 'connecting',   t: 'CONNECTING\u2026',   c: 'wait', h: 'Waiting for the plugin' };
+    if (conn === 'reconnecting') return { k: 'reconnecting', t: 'RECONNECTING\u2026', c: 'wait', h: 'Trying to reach the plugin' };
+    if (conn !== 'connected')    return { k: 'disconnected', t: 'DISCONNECTED',       c: 'dim',  h: 'Press Reconnect to listen again' };
+    if (!ctx || ctx.state !== 'running') return { k: 'locked', t: 'TAP TO ENABLE SOUND', c: 'wait', h: 'Tap anywhere on this screen' };
+    if (host.streaming === false) return { k: 'stopped', t: 'STOPPED', c: 'wait', h: 'Streaming is stopped in the plugin' };
+    const t = performance.now();
+    if (!lastPacketAt || t - lastPacketAt > 1500)
+      return { k: 'nodata', t: 'NO DATA', c: 'wait', h: 'Waiting for audio from the plugin' };
+    if (t - lastSignalAt > 3000)
+      return { k: 'noaudio', t: 'NO AUDIO', c: 'wait', h: 'Press play in your DAW or check track routing' };
+    return { k: 'playing', t: 'PLAYING', c: 'ok', h: 'Receiving live audio from your DAW' };
+  }
+
+  function render() {
+    const p = playInfo();
+    metrics();   // keeps the smoothed buffer reading current for the stats sent to the plugin
+    document.body.dataset.play = p.k;
+    $('play').textContent = p.t; $('play').className = p.c;
+    $('playHint').textContent = p.h || '\u00a0';
+    // The latency estimate is no longer shown here; it is still measured every second
+    // and reported to the plugin window (see tick()).
+  }
+
+  function tick() {          // once per second
+    if (conn !== 'connected') return;
+    ping();
+    const m = metrics(), p = playInfo();
+    sendJSON({ t: 'stats', latency: Math.round(m.total), rtt: Math.round(rtt || 0), buffer: Math.round(m.buf),
+               device: Math.round(m.dev), server: Math.round(m.srv), under, play: p.t.slice(0, 24) });
+    autoQuality();
+  }
+
+  function autoQuality() {
+    if (pref !== 'auto') return;
+    const now = performance.now();
+    recentUnder = recentUnder.filter(t => now - t < 8000);
+    if (recentUnder.length >= 3) {
+      recentUnder = [];
+      if (autoLevel < 2) { autoLevel++; lastAutoChange = now; sendCfg(); }
+      else extraLead = Math.min(0.3, extraLead + 0.05);          // already lowest: add buffer instead
+    } else if (autoLevel > 0 && now - lastAutoChange > 45000) {   // 45 s clean: try a better level again
+      autoLevel--; lastAutoChange = now; sendCfg();
+    }
+  }
+
+  // ---- controls --------------------------------------------------------------------------
+  $('vol').addEventListener('input', e => { vol = +e.target.value; store.set('vol', vol); applyVol(); });
+  $('qSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    pref = b.dataset.v; store.set('quality', pref);
+    if (pref === 'auto') { autoLevel = 0; lastAutoChange = performance.now(); recentUnder = []; }
+    pressed($('qSeg'), pref); sendCfg(); renderApplied();
+  });
+  $('mSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    mode = b.dataset.v; store.set('mode', mode);
+    pressed($('mSeg'), mode); sendCfg();
+  });
+  $('btnRe').addEventListener('click', () => { manual = false; kicked = false; retries = 0; connect(); });
+  $('btnDis').addEventListener('click', () => {
+    manual = true; clearTimeout(retryTimer);
+    teardownSocket(); stopAllSources(); gen++;
+    setConn('disconnected'); showMsg('Disconnected. Press Reconnect to listen again.', true);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (ctx && ctx.state !== 'running') ctx.resume();
+    if (!manual && !kicked && !ws) { retries = 0; connect(); }
+  });
+
+  renderControls();
+  setInterval(render, 250);
+  setInterval(tick, 1000);
+  connect();
+})();
+</script>
+</body>
+</html>
